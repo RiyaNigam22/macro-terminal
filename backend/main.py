@@ -7,25 +7,42 @@ ASGI entrypoint.
 from __future__ import annotations
 
 import uvicorn
-
-from backend.app import create_app
-from backend.config import Settings
-
-app = create_app()
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],  # Allows requests from localhost and 172.18.147.106
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+from backend.app import create_app as _create_app
+from backend.config import Settings
+
+ALLOWED_ORIGINS = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "https://macro-terminal-zeta.vercel.app",
+]
+
+
+def create_app() -> FastAPI:
+    application = _create_app()
+    application.add_middleware(
+        CORSMiddleware,
+        allow_origins=ALLOWED_ORIGINS,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+    return application
+
+
+app = create_app()
 
 
 def run() -> None:
     settings = Settings.from_env()
-    uvicorn.run("backend.main:app", host=settings.host, port=settings.port, log_level=settings.log_level.lower())
+    uvicorn.run(
+        "backend.main:app",
+        host=settings.host,
+        port=settings.port,
+        log_level=settings.log_level.lower(),
+    )
 
 
 if __name__ == "__main__":
