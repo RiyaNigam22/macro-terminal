@@ -3,7 +3,10 @@
 **Global macroeconomic intelligence, regime clustering, and interactive stress-testing — built end-to-end from World Bank data to a live React dashboard.**
 
 Macro Terminal turns decades of World Bank indicators across 214 economies into an uncluttered, executive-ready web app. Instead of digging through spreadsheets, users can inspect global growth on an interactive map, group economies by risk profile, explore historical shocks, and run live "what-if" tariff and interest-rate simulations in plain English.
+**Live Demo:** [macro-terminal-zeta.vercel.app](https://macro-terminal-zeta.vercel.app)  
+**API Docs:** [macro-terminal-ukvw.onrender.com/docs](https://macro-terminal-ukvw.onrender.com/docs)
 
+> *Note: The backend runs on Render's Free Tier and spins down after 15 minutes of inactivity. Please allow ~60 seconds for the first data load if it is waking up.*
 ---
 
 ## What It Solves
