@@ -1,0 +1,9 @@
+macro_terminal:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      # Resolved relative to the directory dbt is run from (dbt_project/).
+      path: "{{ env_var('DUCKDB_PATH', '../data/macroeconomic_data.duckdb') }}"
+      schema: main
+      threads: 4

@@ -1,0 +1,34 @@
+version: 2
+
+sources:
+  - name: bronze_raw
+    description: Raw World Bank V2 API payloads landed by etl/extract_world_bank.py.
+    schema: bronze_raw
+    tables:
+      - name: world_bank_indicators
+        description: One row per (indicator, country, year) exactly as served by the API, with payload hash and ingestion metadata.
+        data_tests:
+          - unique_combination_of_columns:
+              arguments:
+                combination_of_columns: [indicator_id, country_id, obs_year]
+        columns:
+          - name: indicator_id
+            data_tests:
+              - not_null
+              - accepted_values:
+                  arguments:
+                    values: ["NY.GDP.MKTP.CD", "NY.GDP.MKTP.KD.ZG", "FP.CPI.TOTL.ZG", "NE.TRD.GNFS.ZS"]
+          - name: country_id
+            data_tests: [not_null]
+          - name: obs_year
+            data_tests: [not_null]
+          - name: payload_hash
+            data_tests: [not_null]
+          - name: ingested_at
+            data_tests: [not_null]
+
+      - name: world_bank_countries
+        description: World Bank country / aggregate reference list. region_name = 'Aggregates' marks non-country groupings.
+        columns:
+          - name: country_iso3_code
+            data_tests: [unique, not_null]

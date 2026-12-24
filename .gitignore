@@ -1,0 +1,61 @@
+data/*.duckdb
+data/*.duckdb.wal
+dbt_project/target/
+dbt_project/logs/
+dbt_project/dbt_packages/
+__pycache__/
+.venv/
+.user.yml
+
+frontend/node_modules/
+frontend/dist/
+frontend/.env
+.pytest_cache/
+*.pyc
+# --- Secrets & Environment ---
+.env
+.env.*
+!.env.example
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
+
+# --- Python / Backend ---
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+
+# --- Node / Frontend (React + Vite) ---
+frontend/node_modules/
+frontend/dist/
+node_modules/
+dist/
+*.log
+npm-debug.log*
+
+# --- dbt Artifacts ---
+dbt_project/target/
+dbt_project/dbt_packages/
+dbt_project/logs/
+logs/
+
+# --- DuckDB Temp / Lock Files ---
+*.duckdb.wal
+*.duckdb.tmp
+*.tmp
+
+# --- Local Backups & Patch Folders ---
+phase1_backups/
+bluegreen_patch/
+
+# --- IDE & OS ---
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

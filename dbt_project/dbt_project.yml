@@ -1,0 +1,26 @@
+name: macro_terminal
+version: "1.0.0"
+config-version: 2
+profile: macro_terminal
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+vars:
+  z_score_threshold: 2.5          # |Z| above this flags a macroeconomic shock
+  z_score_window_years: 10        # trailing window (years) for rolling mean / sigma
+  z_score_min_observations: 8     # minimum non-null growth observations required in the window
+
+models:
+  macro_terminal:
+    silver:
+      +schema: silver
+      +materialized: table
+      +tags: ["silver"]
+    gold:
+      +schema: gold
+      +materialized: table
+      +tags: ["gold"]

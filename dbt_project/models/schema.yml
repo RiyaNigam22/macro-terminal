@@ -1,0 +1,170 @@
+version: 2
+
+models:
+  # ------------------------------------------------------------------ SILVER
+  - name: stg_world_bank_indicators
+    description: >
+      Silver layer. One row per sovereign country-year with the four World Bank indicators pivoted
+      into typed columns. Regional aggregates, null observations and malformed ISO-3 codes removed.
+    config:
+      contract:
+        enforced: true
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [country_iso3, obs_year]
+    columns:
+      - name: country_iso3
+        data_type: varchar
+        description: Upper-case ISO 3166-1 alpha-3 country code.
+        data_tests:
+          - not_null
+      - name: country_iso2
+        data_type: varchar
+      - name: country_name
+        data_type: varchar
+        data_tests: [not_null]
+      - name: region_name
+        data_type: varchar
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - "East Asia & Pacific"
+                  - "Europe & Central Asia"
+                  - "Latin America & Caribbean"
+                  - "Middle East, North Africa, Afghanistan & Pakistan"
+                  - "North America"
+                  - "South Asia"
+                  - "Sub-Saharan Africa"
+              config:
+                severity: warn
+      - name: income_level_name
+        data_type: varchar
+      - name: obs_year
+        data_type: integer
+        data_tests:
+          - not_null
+          - value_between:
+              arguments: {min_value: 1960, max_value: 2100}
+      - name: gdp_current_usd
+        data_type: decimal(24,2)
+        description: Nominal GDP in current US dollars.
+        data_tests:
+          - value_between:
+              arguments: {min_value: 0, inclusive: false}
+      - name: gdp_growth_pct
+        data_type: double
+        description: Real annual GDP growth, %.
+        data_tests:
+          - value_between:
+              arguments: {min_value: -100}            # impossible below -100%
+          - value_between:
+              arguments: {max_value: 250}             # implausible, surface for review
+              config: {severity: warn}
+      - name: inflation_cpi_pct
+        data_type: double
+        description: Annual CPI inflation, %. Hyperinflation episodes (e.g. Venezuela 2018) are legitimate.
+        data_tests:
+          - value_between:
+              arguments: {min_value: -100}
+          - value_between:
+              arguments: {max_value: 1000000}
+              config: {severity: warn}
+      - name: trade_pct_gdp
+        data_type: double
+        description: Exports + imports of goods and services, % of GDP.
+        data_tests:
+          - value_between:
+              arguments: {min_value: 0}
+          - value_between:
+              arguments: {max_value: 1000}
+              config: {severity: warn}
+      - name: latest_ingested_at
+        data_type: timestamp
+        data_tests: [not_null]
+
+  # ------------------------------------------------------------------ GOLD 1
+  - name: fct_gdp_cagr_volatility
+    description: >
+      Gold mart. Rolling 5Y / 10Y nominal GDP CAGR and 5-year sigma of real YoY growth per country-year.
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [country_iso3, obs_year]
+    columns:
+      - name: country_iso3
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_world_bank_indicators')
+                field: country_iso3
+      - name: obs_year
+        data_tests: [not_null]
+      - name: gdp_cagr_5y_pct
+        description: 5-year compound annual growth rate of nominal GDP (%). Null unless GDP exists at t and t-5.
+        data_tests:
+          - value_between:
+              arguments: {min_value: -100, inclusive: false}
+      - name: gdp_cagr_10y_pct
+        description: 10-year compound annual growth rate of nominal GDP (%). Null unless GDP exists at t and t-10.
+        data_tests:
+          - value_between:
+              arguments: {min_value: -100, inclusive: false}
+      - name: growth_volatility_5y_pct
+        description: Sample standard deviation of real GDP growth over t-4..t; requires all 5 observations.
+        data_tests:
+          - value_between:
+              arguments: {min_value: 0}
+      - name: growth_obs_5y
+        data_tests:
+          - value_between:
+              arguments: {min_value: 0, max_value: 5}
+
+  # ------------------------------------------------------------------ GOLD 2
+  - name: fct_gdp_anomalies
+    description: >
+      Gold mart. Z-Score of each year's real GDP growth against the trailing 10-year mean and sigma;
+      |Z| > 2.5 is flagged as a macroeconomic shock.
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [country_iso3, obs_year]
+    columns:
+      - name: country_iso3
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_world_bank_indicators')
+                field: country_iso3
+      - name: obs_year
+        data_tests: [not_null]
+      - name: gdp_growth_pct
+        data_tests: [not_null]
+      - name: rolling_std_growth_10y
+        data_tests:
+          - value_between:
+              arguments: {min_value: 0}
+      - name: window_obs_count
+        data_tests:
+          - not_null
+          - value_between:
+              arguments: {min_value: 0, max_value: 10}
+      - name: abs_z_score
+        data_tests:
+          - value_between:
+              arguments: {min_value: 0}
+      - name: is_macro_shock
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments: {values: [true, false], quote: false}
+      - name: shock_direction
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [POSITIVE_SHOCK, NEGATIVE_SHOCK, NORMAL,UNSCORABLE]
