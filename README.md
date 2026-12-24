@@ -100,7 +100,8 @@ cd frontend && npm run build
 
 ## Deployment
 
-* **Backend (Render):** Build with `pip install -r requirements.txt` and start with `uvicorn backend.main:app --host 0.0.0.0 --port $PORT`. Add your Vercel frontend domain to `CORSMiddleware` `allow_origins` in `backend/main.py`.
+* **Backend (Render):** Build with `pip install -r requirements.txt` and start with `uvicorn backend.main:create_app --factory --host 0.0.0.0 --port $PORT`. Add your Vercel frontend domain to `CORSMiddleware` `allow_origins` in `backend/main.py`.
+--port $PORT`. Add your Vercel frontend domain to `CORSMiddleware` `allow_origins` in `backend/main.py`.
 * **Frontend (Vercel):** Set Root Directory to `frontend`, Build Command to `npm run build`, Output Directory to `dist`, and environment variable `VITE_API_BASE_URL` to your Render API endpoint (`/api/v1`).
 
 ---
