@@ -1,50 +1,110 @@
-# Macroeconomic Analytics Terminal
+# Macro Terminal
 
-World Bank API → Polars/DuckDB bronze → dbt silver/gold → FastAPI analytics → React/Vite terminal.
+**Global macroeconomic intelligence, regime clustering, and interactive stress-testing — built end-to-end from World Bank data to a live React dashboard.**
 
-## Requirements
-Python 3.11+, Node.js 20+, npm, Make, and internet access for initial World Bank extraction. Use a virtual environment (recommended).
+Macro Terminal turns decades of World Bank indicators across 214 economies into an uncluttered, executive-ready web app. Instead of digging through spreadsheets, users can inspect global growth on an interactive map, group economies by risk profile, explore historical shocks, and run live "what-if" tariff and interest-rate simulations in plain English.
 
-## Setup and first run
+---
 
+## What It Solves
+
+* **For analysts & decision-makers:** Replaces fragmented CSVs with one fast, searchable workspace tracking GDP growth, inflation, volatility, and 5-year CAGR.
+* **For non-technical readers:** Pairs every chart with plain-English takeaways, hover tooltips, and a live scenario summary—no finance or statistics background required.
+* **For engineering teams:** Demonstrates a production-style analytics pipeline with automated ETL, dbt Silver/Gold modeling, DuckDB warehousing, pipeline health monitoring, and 65 passing backend tests.
+
+---
+
+## Three-Page Workspace
+
+1. **Macro Overview**
+   * **Interactive World Growth Map:** Built with `react-simple-maps` and `world-atlas` (offline-ready, zero API keys). Zoom, pan, toggle between **10Y Avg Growth**, **5Y CAGR**, and **Volatility (σ)**, and click any country to add it to the comparison chart.
+   * **Multi-Country Time-Series Explorer:** Compare economies side-by-side with Linear/Log scaling and historical shock context.
+2. **Risk & Regimes**
+   * **Risk–Return Scatter:** Plots historical growth against volatility across 179 economies with complete clustering series.
+   * **K-Means Regime Cards:** Automatically groups economies into macro regimes with average growth, volatility (σ), and inflation benchmarks.
+3. **Stress Test & Shocks**
+   * **Monte Carlo What-If Simulator:** Adjust forecast horizon (1–30 years), tariff shock (-10% to +10%), and interest-rate adjustment (-5% to +5%). Displays percentile outcome bands alongside a white dashed **Baseline (0% shock)** curve and an auto-updating plain-English impact summary.
+   * **Economic Shock Explorer:** Clickable wave bar chart and searchable table surfacing statistical GDP outliers (e.g., 2009 Financial Crisis, 2020 COVID-19 shock) with country-specific context.
+
+> **Note on the simulator:** The Monte Carlo engine is an illustrative sensitivity and stress-testing model based on historical trends and volatility—not a point forecast.
+
+---
+
+## Architecture & Tech Stack
+
+```
+World Bank API → Python ETL → DuckDB Warehouse → dbt (Silver / Gold) → FastAPI → React + Vite
+                                    │
+                            Monitoring & Alerts (SQLite + JSONL)
+```
+
+| Layer | Technologies |
+| :--- | :--- |
+| **Data & Transformation** | Python, DuckDB, dbt (`stg_world_bank_indicators`, `fct_gdp_anomalies`, `fct_gdp_cagr_volatility`), Polars |
+| **Backend API & ML** | FastAPI, Pydantic, scikit-learn (K-Means clustering), NumPy (Monte Carlo simulation) |
+| **Frontend UI** | React, Vite, Tailwind CSS, Recharts, `react-simple-maps`, `d3-scale`, `world-atlas`, `lucide-react` |
+| **Ops & Quality** | pytest (65 passing backend tests), GitHub Actions scheduled ETL, custom pipeline monitoring & alert store |
+| **Deployment** | Render (FastAPI backend) + Vercel (React/Vite frontend) |
+
+---
+
+## Repository Structure
+
+```text
+macro-terminal/
+├── backend/              # FastAPI app, routers, schemas, clustering & Monte Carlo services, tests
+├── dbt_project/          # Silver & Gold SQL models, generic tests, data quality assertions
+├── etl/                  # World Bank API extractor and unit tests
+├── frontend/             # React + Vite dashboard (3 pages, world map, simulator, monitoring drawer)
+├── monitoring/           # Pipeline freshness, database & dbt collectors, alert store
+├── scripts/              # Pipeline runner, blue/green DB publishing, scheduled refresh helpers
+├── data/                 # Active database pointer, pipeline status, and monitoring logs
+└── .github/workflows/    # Scheduled ETL automation
+```
+
+---
+
+## Run Locally
+
+### 1. Backend (FastAPI + DuckDB)
 ```bash
-cd macro-terminal
 python -m venv .venv
-source .venv/bin/activate  # Windows PowerShell: .venv\Scripts\Activate.ps1
-make setup
-make etl              # creates data/macroeconomic_data.duckdb
-make dbt              # builds silver/gold and runs dbt tests
-make test             # pytest and dbt tests
+# Windows PowerShell
+.\.venv\Scripts\Activate.ps1
+# macOS / Linux
+source .venv/bin/activate
+
+pip install -r requirements.txt
+uvicorn backend.main:app --reload --port 8000
 ```
+API docs are available at `http://localhost:8000/docs`.
 
-Start two terminals from the repository root with the same Python virtual environment activated:
-
+### 2. Frontend (React + Vite)
 ```bash
-make run-backend       # http://localhost:8000/docs
+cd frontend
+npm install
+npm run dev
 ```
+Open `http://localhost:5173` in your browser.
 
+### 3. Verify Tests & Build
 ```bash
-make run-frontend      # http://localhost:5173
+# Backend test suite
+python -m pytest -q
+
+# Frontend production build
+cd frontend && npm run build
 ```
 
-Alternatively `make dev` runs both using parallel Make processes. `make build-frontend` checks production bundling.
+---
 
-## Configuration
+## Deployment
 
-- DuckDB: `data/macroeconomic_data.duckdb` relative to repository root. ETL and backend use absolute paths derived from their source location; dbt uses `../data/macroeconomic_data.duckdb` relative to `dbt_project/`.
-- `MACRO_DB_PATH`: override backend database location.
-- `DUCKDB_PATH`: override dbt database location (relative to `dbt_project/` if not absolute).
-- `MACRO_CORS_ORIGINS`: comma-separated allowed origins, defaults include `http://localhost:5173`.
-- `VITE_API_BASE_URL`: optional frontend API URL, defaults to `http://localhost:8000/api/v1`.
+* **Backend (Render):** Build with `pip install -r requirements.txt` and start with `uvicorn backend.main:app --host 0.0.0.0 --port $PORT`. Add your Vercel frontend domain to `CORSMiddleware` `allow_origins` in `backend/main.py`.
+* **Frontend (Vercel):** Set Root Directory to `frontend`, Build Command to `npm run build`, Output Directory to `dist`, and environment variable `VITE_API_BASE_URL` to your Render API endpoint (`/api/v1`).
 
-## Architecture and operations
+---
 
-- `etl/`: paginated World Bank extraction with retries, idempotent bronze upserts and ingestion audit log.
-- `dbt_project/`: sources, silver normalization, gold GDP volatility/CAGR and anomaly marts, schema/data tests.
-- `backend/`: repository SQL, FastAPI routes, Monte Carlo simulation, clustering, macro-event annotations, validation and tests.
-- `frontend/`: Vite + React + Tailwind v4 terminal, chart views, simulation controls and pipeline inspection.
-- `.github/workflows/scheduled_etl.yml`: scheduled weekly extract, dbt run/test, pytest and dbt artifact upload. CI runner data is ephemeral; persist/publish DuckDB snapshots externally if durable scheduled refreshes are required.
+## Author
 
-### Important production considerations
-
-DuckDB is a local single-writer database. Do not run ETL/dbt writes while a long-running backend holds a conflicting read-only connection to the same file. Use a maintenance window or publish an atomic validated snapshot and restart readers. The current setup is appropriate for local and single-host deployments; production deployment also needs durable snapshot storage, monitoring, secrets management, authentication where required, and a deployment workflow for frontend/backend. The GitHub Actions workflow validates ETL; it does not deploy services.
+Built by **Riya Nigam** — [GitHub](https://github.com/RiyaNigam22)
